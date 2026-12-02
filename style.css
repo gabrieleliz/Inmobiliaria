@@ -1,30 +1,31 @@
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f4f4f9;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 100vh;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f4f4f9;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
 }
 
 .main-nav {
-    background: #ffffff;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    padding: 15px 0;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    margin-bottom: 30px;
+  background: #ffffff;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px 0;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  margin-bottom: 30px;
 }
 
 .container {
-    background: white;
-    padding: 2.5rem;
-    border-radius: 15px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    width: 90%;
-    max-width: 600px; /* Tamaño controlado para que se vea como tarjeta */
+  background: white;
+  padding: 2.5rem;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  width: 90%;
+  max-width: 600px;
 }
 
 .hidden { display: none; }
@@ -34,72 +35,132 @@ h2, h3 { color: #333; text-align: center; }
 form { display: flex; flex-direction: column; gap: 15px; }
 
 input, select {
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 1rem;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 1rem;
 }
 
 button {
-    background-color: #007bff;
-    color: white;
-    border: none;
-    padding: 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: 0.3s;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s;
 }
 
 button:hover { background-color: #0056b3; }
 
-/* Estilos de las tarjetas de propiedades */
 .grid-propiedades { margin-top: 20px; }
 
 .card {
-    background: #fdfdfd;
-    border: 1px solid #eee;
-    padding: 20px;
-    border-radius: 12px;
-    margin-bottom: 15px;
-    text-align: center;
+  background: #fdfdfd;
+  border: 1px solid #eee;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  text-align: center;
 }
 
 .btn-mapa {
-    display: block;
-    background: #28a745;
-    color: white;
-    text-decoration: none;
-    padding: 10px;
-    border-radius: 5px;
-    margin-top: 10px;
+  display: block;
+  background: #28a745;
+  color: white;
+  text-decoration: none;
+  padding: 10px;
+  border-radius: 5px;
+  margin-top: 10px;
 }
 
 .estado-tag {
-    font-size: 0.75rem;
-    padding: 4px 8px;
-    border-radius: 20px;
-    text-transform: uppercase;
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
 }
+
 .pendiente { background: #fff3cd; color: #856404; }
 .aprobado { background: #d4edda; color: #155724; }
 .rechazado { background: #f8d7da; color: #721c24; }
 
 .info-box {
-    background: #e7f3ff;
-    padding: 10px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    margin-bottom: 20px;
-    color: #0056b3;
+  background: #e7f3ff;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+  color: #0056b3;
 }
 
 .motivo-rechazo {
-    color: #721c24;
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
-    padding: 8px;
-    border-radius: 5px;
-    margin-top: 5px;
-    font-size: 0.85rem;
+  color: #721c24;
+  background-color: #f8d7da;
+  border: 1px solid #f5c6cb;
+  padding: 8px;
+  border-radius: 5px;
+  margin-top: 5px;
+  font-size: 0.85rem;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.panel-header h2 {
+  margin: 0;
+  text-align: left;
+  font-size: 1.35rem;
+}
+
+.btn-secundario {
+  background-color: #6c757d;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
+.btn-secundario:hover {
+  background-color: #545b62;
+}
+
+.btn-modificar {
+  background-color: #fd7e14;
+  margin-top: 10px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+
+.btn-modificar:hover {
+  background-color: #e06b08;
+}
+
+.form-edicion {
+  margin-top: 15px;
+  padding: 15px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.acciones-edicion {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.aviso-modificado {
+  background-color: #d1ecf1;
+  color: #0c5460;
+  border: 1px solid #bee5eb;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin: 8px 0;
 }
