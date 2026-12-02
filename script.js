@@ -106,33 +106,34 @@ function verificarRol() {
   const campoAdmin = document.getElementById("campo-codigo-admin");
   const codigoAdminInput = document.getElementById("codigo-admin");
   const modoUsuarioContainer = document.getElementById("modo-usuario-container");
-  const camposUsuarioAuth = document.getElementById("campos-usuario-auth");
+  const campoPassUsuario = document.getElementById("campo-pass-usuario");
   const nombreInput = document.getElementById("nombre");
   const passInput = document.getElementById("pass");
   const registroExtra = document.getElementById("registro-extra");
   const inputIdUrl = document.getElementById("identificacion-url");
   const btnSubmit = document.getElementById("btn-submit-auth");
 
+  nombreInput.required = true;
+
   if (rol === "admin") {
     campoAdmin.classList.remove("hidden");
     modoUsuarioContainer.classList.add("hidden");
-    camposUsuarioAuth.classList.add("hidden");
+    campoPassUsuario.classList.add("hidden");
     registroExtra.classList.add("hidden");
 
     codigoAdminInput.required = true;
-    nombreInput.required = false;
     passInput.required = false;
+    passInput.value = "";
     inputIdUrl.required = false;
     inputIdUrl.setCustomValidity("");
     btnSubmit.innerText = "Entrar al Panel";
   } else {
     campoAdmin.classList.add("hidden");
     modoUsuarioContainer.classList.remove("hidden");
-    camposUsuarioAuth.classList.remove("hidden");
+    campoPassUsuario.classList.remove("hidden");
 
     codigoAdminInput.required = false;
     codigoAdminInput.value = "";
-    nombreInput.required = true;
     passInput.required = true;
     verificarModoUsuario();
   }
@@ -180,9 +181,16 @@ document.getElementById("form-auth").addEventListener("submit", async function (
   const codigoAdminInput = document.getElementById("codigo-admin");
   const inputIdUrl = document.getElementById("identificacion-url");
 
+if (!nombre) {
+    nombreInput.setCustomValidity("Debes ingresar tu nombre.");
+    nombreInput.reportValidity();
+    nombreInput.focus();
+    return;
+  }
+
   if (rol === "admin") {
     if (codigoAdminInput.value === CODIGO_SECRETO) {
-      usuarioActivo = { nombre: "Administrador", rol: "admin" };
+      usuarioActivo = { nombre, rol: "admin" };
       limpiarCamposAuth();
       await mostrarSeccion("panel-admin");
     } else {
