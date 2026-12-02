@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>INFO-Inmobiliaria</title>
   <link rel="stylesheet" href="style.css">
-  <!-- SDK de Supabase -->
+  <!SDK de Supabase>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -41,19 +41,21 @@
         </select>
       </div>
 
-      <form id="form-auth">
-        <!-- Solo visible en modo Administrador -->
+<form id="form-auth">
+        <!Nombre para usuario como para admin>
+        <input type="text" id="nombre" placeholder="Nombre de usuario" required>
+
+        <!pide codigo de modo Administrador>
         <div id="campo-codigo-admin" class="hidden">
           <input type="password" id="codigo-admin" placeholder="Código de Autorización" autocomplete="off">
         </div>
 
-        <!petición de usuario en modo Usuario / Propietario>
-        <div id="campos-usuario-auth">
-          <input type="text" id="nombre" placeholder="Nombre de usuario" required>
+        <!petición de contraseña solo para modo Usuario / Propietario >
+        <div id="campo-pass-usuario">
           <input type="password" id="pass" placeholder="Contraseña" required autocomplete="off">
         </div>
 
-        <! petición para crear usuario>
+        <!peticion para CREAR usuario>
         <div id="registro-extra" class="hidden">
           <label for="identificacion-url">Enlace a Foto de Identificación (INE):</label>
           <input type="url" id="identificacion-url" placeholder="https://enlace-a-tu-foto.com">
