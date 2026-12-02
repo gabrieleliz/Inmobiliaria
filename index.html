@@ -1,30 +1,4 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>INFO-Inmobiliaria</title>
-  <link rel="stylesheet" href="style.css">
-  <!-- SDK de Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body>
-  <!-- Menú de navegación superior -->
-  <nav class="main-nav">
-    <button type="button" onclick="mostrarSeccion('vista-publico')">Ver Propiedades</button>
-    <button type="button" onclick="mostrarSeccion('vista-login')">Mi Cuenta</button>
-  </nav>
-
-  <div class="container">
-    <!-- SECCIÓN 1: GALERÍA PÚBLICA -->
-    <section id="vista-publico">
-      <h2>Propiedades Disponibles</h2>
-      <div id="contenedor-propiedades" class="grid-propiedades">
-        <!-- Las casas aprobadas aparecen aquí -->
-      </div>
-    </section>
-
-    <!-- SECCIÓN 2: ACCESO (Login y Registro) -->
+<!-- SECCIÓN 2: ACCESO (Login y Registro) -->
     <section id="vista-login" class="hidden">
       <h2>Ingreso al Sistema</h2>
 
@@ -46,8 +20,10 @@
       </div>
 
       <form id="form-auth">
-        <input type="text" id="nombre" placeholder="Nombre de usuario" required>
-        <input type="password" id="pass" placeholder="Contraseña" required autocomplete="off">
+        <div id="campos-usuario-auth">
+          <input type="text" id="nombre" placeholder="Nombre de usuario" required>
+          <input type="password" id="pass" placeholder="Contraseña" required autocomplete="off">
+        </div>
 
         <!-- Solo visible y obligatorio al CREAR usuario -->
         <div id="registro-extra" class="hidden">
@@ -58,57 +34,3 @@
         <button type="submit" id="btn-submit-auth">Entrar al Panel</button>
       </form>
     </section>
-
-    <!-- SECCIÓN 3: PANEL USUARIO (Mis Publicaciones) -->
-    <section id="panel-usuario" class="hidden">
-      <div class="panel-header">
-        <h2>Panel de <span id="user-name-display"></span></h2>
-        <button type="button" class="btn-secundario" onclick="cerrarSesion()">Cerrar sesión</button>
-      </div>
-
-      <div class="info-box">
-        Recuerda: El nombre en el comprobante debe coincidir con tu identificación.
-      </div>
-
-      <form id="form-propiedad">
-        <label for="maps-url">Ubicación en Google Maps:</label>
-        <input type="url" id="maps-url" placeholder="https://goo.gl/maps/..." required>
-
-        <input type="number" id="precio" placeholder="Precio solicitado ($)" required>
-
-        <select id="tipo-operacion">
-          <option value="renta">Poner en Renta</option>
-          <option value="venta">Poner en Venta</option>
-        </select>
-
-        <input type="text" id="contacto" placeholder="Teléfono de contacto" required>
-
-        <!-- Enlace al comprobante de propiedad -->
-        <label for="comprobante-url">Enlace a Comprobante de Propiedad (PDF/Imagen):</label>
-        <input type="url" id="comprobante-url" placeholder="https://enlace-al-comprobante.com" required>
-
-        <button type="submit">Publicar para Revisión</button>
-      </form>
-
-      <hr>
-      <h3>Estado de Mis Publicaciones</h3>
-      <div id="mis-propiedades-lista">
-        <!-- Aquí el usuario verá si fue aprobado o rechazado (con el motivo) -->
-      </div>
-    </section>
-
-    <!-- SECCIÓN 4: PANEL ADMIN (Validaciones) -->
-    <section id="panel-admin" class="hidden">
-      <div class="panel-header">
-        <h2>Validaciones Pendientes</h2>
-        <button type="button" class="btn-secundario" onclick="cerrarSesion()">Cerrar sesión</button>
-      </div>
-      <div id="lista-pendientes">
-        <!-- El admin verá aquí: ID Usuario + Comprobante Propiedad + Mapa + INE -->
-      </div>
-    </section>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-</html>
