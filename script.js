@@ -1,179 +1,428 @@
+// --- CONFIGURACIÓN DE SUPABASE ---
+const SUPABASE_URL = "TU_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "TU_SUPABASE_ANON_KEY";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 // Contraseña para modo administrador
 const CODIGO_SECRETO = "554367";
-//Arreglo para almacenar de forma local del navegador para no perder al recargar, si no hay nada comienza en cero
-let propiedades = JSON.parse(localStorage.getItem('propiedades')) || [];
-//Objeto para almacenar que inicia sesión el usuario
+
+// Estado en memoria sincronizado con Supabase
+let propiedades = [];
 let usuarioActivo = null;
+let propiedadEditandoId = null;
 
-// navegación en la interfaz
+// --- CARGA Y SINCRONIZACIÓN CON SUPABASE ---
+async function cargarPropiedades() {
+  const { data, error } = await supabaseClient
+    .from("propiedades")
+    .select("*")
+    .order("id", { ascending: false });
 
-//Para mostrar que sección o vista de la interfaz se muestra al usuario
-function mostrarSeccion(id) {
+  if (error) {
+    console.error("Error al cargar propiedades desde Supabase:", error);
+    return;
+  }
 
-    //oculta todas las secciones
-    document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
-    //muestra solo la seccion del id dado
-    document.getElementById(id).classList.remove('hidden');
-    //nos indica cual seccion es: vista-publico o panel de usario (la que se va a mostrar)
-    if (id === 'vista-publico') renderizarPublico();
-    if (id === 'panel-usuario') renderizarMisPropiedades();
+  propiedades = (data || []).map(normalizarPropiedad);
 }
 
+function normalizarPropiedad(row) {
+  return {
+    id: Number(row.id),
+    dueno: row.dueno,
+    idUrlDueno: row.id_url_dueno,
+    mapas: row.mapas,
+    comprobante: row.comprobante,
+    precio: row.precio,
+    tipo: row.tipo,
+    contacto: row.contacto,
+    estado: row.estado,
+    motivoRechazo: row.motivo_rechazo || "",
+    modificadoRecientemente: Boolean(row.modificado_recientemente),
+    modificacionesCount: Number(row.modificaciones_count || 0),
+    ultimaModificacion: row.ultima_modificacion || ""
+  };
+}
+
+function aFilaSupabase(prop) {
+  return {
+    id: prop.id,
+    dueno: prop.dueno,
+    id_url_dueno: prop.idUrlDueno,
+    mapas: prop.mapas,
+    comprobante: prop.comprobante,
+    precio: Number(prop.precio),
+    tipo: prop.tipo,
+    contacto: prop.contacto,
+    estado: prop.estado,
+    motivo_rechazo: prop.motivoRechazo || "",
+    modificado_recientemente: Boolean(prop.modificadoRecientemente),
+    modificaciones_count: Number(prop.modificacionesCount || 0),
+    ultima_modificacion: prop.ultimaModificacion || ""
+  };
+}
+
+// --- LIMPIEZA DE CONTRASEÑAS Y SESIÓN ---
+function limpiarCamposAuth() {
+  document.getElementById("pass").value = "";
+  document.getElementById("codigo-admin").value = "";
+  document.getElementById("identificacion-url").value = "";
+}
+
+function cerrarSesion() {
+  usuarioActivo = null;
+  propiedadEditandoId = null;
+  document.getElementById("form-auth").reset();
+  limpiarCamposAuth();
+  verificarRol();
+  mostrarSeccion("vista-login");
+}
+
+// --- NAVEGACIÓN EN LA INTERFAZ ---
+async function mostrarSeccion(id) {
+  // Si el usuario sale de su panel hacia otra vista, limpiamos contraseñas
+  if (id !== "panel-usuario" && id !== "panel-admin") {
+    limpiarCamposAuth();
+  }
+
+  document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+
+  await cargarPropiedades();
+
+  if (id === "vista-publico") renderizarPublico();
+  if (id === "panel-usuario" && usuarioActivo) renderizarMisPropiedades();
+  if (id === "panel-admin" && usuarioActivo) renderizarAdmin();
+}
 
 function verificarRol() {
-    const rol = document.getElementById('rol-seleccionado').value;
-    //Si se elige el campo de admin, pide el codigo secreto
-    document.getElementById('campo-codigo-admin').className = (rol === 'admin' ? '' : 'hidden');
-    //Oculta el apartado de registro
-    document.getElementById('registro-extra').className = (rol === 'admin' ? 'hidden' : '');
+  const rol = document.getElementById("rol-seleccionado").value;
+  const campoAdmin = document.getElementById("campo-codigo-admin");
+  const registroExtra = document.getElementById("registro-extra");
+
+  if (rol === "admin") {
+    campoAdmin.classList.remove("hidden");
+    registroExtra.classList.add("hidden");
+  } else {
+    campoAdmin.classList.add("hidden");
+    registroExtra.classList.remove("hidden");
+  }
 }
 
-// registro de usuario
+// --- LOGIN / REGISTRO ---
+document.getElementById("form-auth").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const rol = document.getElementById("rol-seleccionado").value;
+  const nombre = document.getElementById("nombre").value.trim();
+  const codigoAdminInput = document.getElementById("codigo-admin");
 
-//Evita que la página se actualice
-document.getElementById('form-auth').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const rol = document.getElementById('rol-seleccionado').value;
-    const nombre = document.getElementById('nombre').value;
-
-    //Filtra que tipo de perfil es admin (pide codigo de administrador) o cliente (pide los archivos necesarios)
-    if (rol === 'admin') {
-        if (document.getElementById('codigo-admin').value === CODIGO_SECRETO) {
-            usuarioActivo = { nombre, rol: 'admin' };
-            mostrarSeccion('panel-admin');
-            renderizarAdmin();
-        } else { alert("Código incorrecto"); }
+  if (rol === "admin") {
+    if (codigoAdminInput.value === CODIGO_SECRETO) {
+      usuarioActivo = { nombre, rol: "admin" };
+      limpiarCamposAuth();
+      await mostrarSeccion("panel-admin");
     } else {
-        // Capturamos el enlace de la identificación
-        const idUrl = document.getElementById('identificacion-url').value;
-        usuarioActivo = { nombre, idUrl, rol: 'usuario' };
-        document.getElementById('user-name-display').innerText = nombre;
-        mostrarSeccion('panel-usuario');
+      alert("Código incorrecto");
+      codigoAdminInput.value = "";
     }
+  } else {
+    const idUrl = document.getElementById("identificacion-url").value.trim();
+    usuarioActivo = { nombre, idUrl, rol: "usuario" };
+    document.getElementById("user-name-display").innerText = nombre;
+    limpiarCamposAuth();
+    await mostrarSeccion("panel-usuario");
+  }
 });
 
-// publicación de propiedad
+// --- PUBLICACIÓN DE PROPIEDAD ---
+document.getElementById("form-propiedad").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (!usuarioActivo) return;
 
-//Evita actualizaciones mientras se llena el formato de la propiedad
-document.getElementById('form-propiedad').addEventListener('submit', function(e) {
-    e.preventDefault();
+  const nuevaProp = {
+    id: Date.now(),
+    dueno: usuarioActivo.nombre,
+    idUrlDueno: usuarioActivo.idUrl || "",
+    mapas: document.getElementById("maps-url").value.trim(),
+    comprobante: document.getElementById("comprobante-url").value.trim(),
+    precio: document.getElementById("precio").value,
+    tipo: document.getElementById("tipo-operacion").value,
+    contacto: document.getElementById("contacto").value.trim(),
+    estado: "pendiente",
+    motivoRechazo: "",
+    modificadoRecientemente: false,
+    modificacionesCount: 0,
+    ultimaModificacion: ""
+  };
 
-    //datos necesarios para la publicación de la propiedad
-    const nuevaProp = {
-        id: Date.now(),
-        dueno: usuarioActivo.nombre,
-        idUrlDueno: usuarioActivo.idUrl, // Enlace de la identificación del usuario
-        mapas: document.getElementById('maps-url').value,
-        comprobante: document.getElementById('comprobante-url').value, // Enlace del comprobante
-        precio: document.getElementById('precio').value,
-        tipo: document.getElementById('tipo-operacion').value,
-        contacto: document.getElementById('contacto').value,
-        estado: 'pendiente',
-        motivoRechazo: ''
-    };
-    //publica la propiedad
-    propiedades.push(nuevaProp);
-    //guarad en el almacenamiento local
-    guardar();
-    //actualiza la lista de propiedades
-    renderizarMisPropiedades();
-    //Devuelve los campos a 0 para su reutilización
-    this.reset();
-    alert("Propiedad enviada. El administrador revisará tus enlaces.");
+  const { error } = await supabaseClient
+    .from("propiedades")
+    .insert(aFilaSupabase(nuevaProp));
+
+  if (error) {
+    console.error("Error al publicar:", error);
+    alert("No se pudo guardar la propiedad en Supabase.");
+    return;
+  }
+
+  await cargarPropiedades();
+  renderizarMisPropiedades();
+  this.reset();
+  alert("Propiedad enviada. El administrador revisará tus enlaces.");
 });
 
-// Vista de la interfaz
+// --- VISTA USUARIO Y EDICIÓN TRAS RECHAZO ---
+function abrirEditorPropiedad(id) {
+  propiedadEditandoId = id;
+  renderizarMisPropiedades();
+}
+
+function cancelarEdicionPropiedad() {
+  propiedadEditandoId = null;
+  renderizarMisPropiedades();
+}
+
+async function guardarModificacionRechazo(e, id) {
+  e.preventDefault();
+  const propActual = propiedades.find(p => p.id === id);
+  if (!propActual || propActual.estado !== "rechazado") return;
+
+  const maps = document.getElementById(`edit-maps-${id}`).value.trim();
+  const precio = document.getElementById(`edit-precio-${id}`).value;
+  const tipo = document.getElementById(`edit-tipo-${id}`).value;
+  const contacto = document.getElementById(`edit-contacto-${id}`).value.trim();
+  const comprobante = document.getElementById(`edit-comprobante-${id}`).value.trim();
+
+  const nuevoConteo = (propActual.modificacionesCount || 0) + 1;
+  const fechaHora = new Date().toLocaleString("es-MX");
+
+  const { error } = await supabaseClient
+    .from("propiedades")
+    .update({
+      mapas: maps,
+      precio: Number(precio),
+      tipo: tipo,
+      contacto: contacto,
+      comprobante: comprobante,
+      estado: "pendiente",
+      modificado_recientemente: true,
+      modificaciones_count: nuevoConteo,
+      ultima_modificacion: fechaHora
+    })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Error al actualizar propiedad:", error);
+    alert("No se pudieron guardar las modificaciones.");
+    return;
+  }
+
+  propiedadEditandoId = null;
+  await cargarPropiedades();
+  renderizarMisPropiedades();
+  alert("Modificaciones guardadas. Se ha notificado al administrador para una nueva revisión.");
+}
 
 function renderizarMisPropiedades() {
-    const lista = document.getElementById('mis-propiedades-lista');
-    lista.innerHTML = '';
+  const lista = document.getElementById("mis-propiedades-lista");
+  lista.innerHTML = "";
 
-    //Filtra propiedades del usuario y si la propiedad fue rechazad genera un bloqueo para que esta no se publique
-    propiedades.filter(p => p.dueno === usuarioActivo.nombre).forEach(p => {
-        let notaRechazo = p.estado === 'rechazado' ? 
-            `<div class="motivo-rechazo"><strong>Motivo:</strong> ${p.motivoRechazo}</div>` : '';
+  const mias = propiedades.filter(p => p.dueno === usuarioActivo.nombre);
+  if (mias.length === 0) {
+    lista.innerHTML = "<p>Aún no has registrado propiedades.</p>";
+    return;
+  }
 
-        //Publica una apartado con la información de la propiedad
-        lista.innerHTML += `
-            <div class="card">
-                <p><strong>$${p.precio}</strong> <span class="estado-tag ${p.estado}">${p.estado}</span></p>
-                ${notaRechazo}
-                <button onclick="eliminar(${p.id})" style="background:red; padding:5px; font-size:0.7rem; margin-top:10px;">Dar de baja</button>
-            </div>`;
-    });
+  mias.forEach(p => {
+    const estaRechazada = p.estado === "rechazado";
+    const estaEditando = estaRechazada && propiedadEditandoId === p.id;
+
+    let notaRechazo = "";
+    if (estaRechazada) {
+      notaRechazo = `
+        <div class="motivo-rechazo">
+          <strong>Retroalimentación / Motivo de rechazo:</strong> ${p.motivoRechazo}
+        </div>
+        <button type="button" class="btn-modificar" onclick="abrirEditorPropiedad(${p.id})">
+          Modificar propiedad según retroalimentación
+        </button>
+      `;
+    }
+
+    let formularioEdicion = "";
+    if (estaEditando) {
+      formularioEdicion = `
+        <form class="form-edicion" onsubmit="guardarModificacionRechazo(event, ${p.id})">
+          <p><strong>Editar todos los campos:</strong></p>
+          <label>Ubicación en Google Maps:</label>
+          <input type="url" id="edit-maps-${p.id}" value="${p.mapas}" required>
+
+          <label>Precio ($):</label>
+          <input type="number" id="edit-precio-${p.id}" value="${p.precio}" required>
+
+          <label>Tipo de operación:</label>
+          <select id="edit-tipo-${p.id}">
+            <option value="renta" ${p.tipo === "renta" ? "selected" : ""}>Poner en Renta</option>
+            <option value="venta" ${p.tipo === "venta" ? "selected" : ""}>Poner en Venta</option>
+          </select>
+
+          <label>Teléfono de contacto:</label>
+          <input type="text" id="edit-contacto-${p.id}" value="${p.contacto}" required>
+
+          <label>Enlace a Comprobante de Propiedad:</label>
+          <input type="url" id="edit-comprobante-${p.id}" value="${p.comprobante}" required>
+
+          <div class="acciones-edicion">
+            <button type="submit">Guardar y notificar al admin</button>
+            <button type="button" class="btn-secundario" onclick="cancelarEdicionPropiedad()">Cancelar</button>
+          </div>
+        </form>
+      `;
+    }
+
+    lista.innerHTML += `
+      <div class="card">
+        <p><strong>$${p.precio}</strong> <span class="estado-tag ${p.estado}">${p.estado}</span></p>
+        <p><small>Tipo: ${p.tipo.toUpperCase()} | Contacto: ${p.contacto}</small></p>
+        <p><small><a href="${p.mapas}" target="_blank">Mapa</a> | <a href="${p.comprobante}" target="_blank">Comprobante</a></small></p>
+        ${notaRechazo}
+        ${formularioEdicion}
+        <button onclick="eliminar(${p.id})" style="background:red; padding:5px; font-size:0.7rem; margin-top:10px;">Dar de baja</button>
+      </div>
+    `;
+  });
 }
 
+// --- VISTA ADMIN ---
 function renderizarAdmin() {
-    const lista = document.getElementById('lista-pendientes');
-    lista.innerHTML = '';
+  const lista = document.getElementById("lista-pendientes");
+  lista.innerHTML = "";
 
-    //recorre todas las propiedades en el sistema
-    propiedades.forEach(p => {
-        lista.innerHTML += `
-            <div class="card" style="background:#fff8e1; text-align:left;">
-                <p><strong>Usuario:</strong> ${p.dueno}</p>
-                <p>🪪 <a href="${p.idUrlDueno}" target="_blank">Ver Identificación</a></p>
-                <p>📄 <a href="${p.comprobante}" target="_blank">Ver Comprobante Propiedad</a></p>
-                <p>📍 <a href="${p.mapas}" target="_blank">Ver Mapa</a></p>
-                <hr>
-                <button onclick="cambiarEstado(${p.id}, 'aprobado')">Aprobar</button>
-                <button onclick="rechazarConMotivo(${p.id})" style="background:orange">Rechazar</button>
-                <button onclick="eliminar(${p.id})" style="background:red">Eliminar</button>
-            </div>`;
-    });
+  if (propiedades.length === 0) {
+    lista.innerHTML = "<p>No hay propiedades registradas.</p>";
+    return;
+  }
+
+  propiedades.forEach(p => {
+    const avisoModificacion = p.modificadoRecientemente
+      ? `<div class="aviso-modificado">
+           <strong>Aviso:</strong> El propietario ya realizó modificaciones (${p.modificacionesCount} ${p.modificacionesCount === 1 ? "vez" : "veces"}) — Última: ${p.ultimaModificacion || "reciente"}.
+         </div>`
+      : "";
+
+    const motivoActual = p.motivoRechazo
+      ? `<p><small><strong>Último motivo de rechazo:</strong> ${p.motivoRechazo}</small></p>`
+      : "";
+
+    lista.innerHTML += `
+      <div class="card" style="background:#fff8e1; text-align:left;">
+        <p><strong>Usuario:</strong> ${p.dueno} <span class="estado-tag ${p.estado}">${p.estado}</span></p>
+        ${avisoModificacion}
+        <p><strong>Precio:</strong> $${p.precio} | <strong>Operación:</strong> ${p.tipo.toUpperCase()} | <strong>Tel:</strong> ${p.contacto}</p>
+        <p><a href="${p.idUrlDueno}" target="_blank">Ver Identificación</a></p>
+        <p><a href="${p.comprobante}" target="_blank">Ver Comprobante Propiedad</a></p>
+        <p><a href="${p.mapas}" target="_blank">Ver Mapa</a></p>
+        ${motivoActual}
+        <hr>
+        <button onclick="cambiarEstado(${p.id}, 'aprobado')">Aprobar</button>
+        <button onclick="rechazarConMotivo(${p.id})" style="background: orange">Rechazar</button>
+        <button onclick="eliminar(${p.id})" style="background:red">Eliminar</button>
+      </div>
+    `;
+  });
 }
 
+// --- VISTA PÚBLICA ---
 function renderizarPublico() {
-    const contenedor = document.getElementById('contenedor-propiedades');
-    contenedor.innerHTML = '';
+  const contenedor = document.getElementById("contenedor-propiedades");
+  contenedor.innerHTML = "";
 
-    //muestra solo las propiedades aprobadas
-    propiedades.filter(p => p.estado === 'aprobado').forEach(p => {
-        contenedor.innerHTML += `
-            <div class="card">
-                <h3>${p.tipo.toUpperCase()}</h3>
-                <p>Precio: <strong>$${p.precio}</strong></p>
-                <a href="${p.mapas}" target="_blank" class="btn-mapa">Ver Ubicación</a>
-                <p><small>Vendedor: ${p.dueno}</small></p>
-            </div>`;
-    });
+  const aprobadas = propiedades.filter(p => p.estado === "aprobado");
+  if (aprobadas.length === 0) {
+    contenedor.innerHTML = "<p>No hay propiedades disponibles por el momento.</p>";
+    return;
+  }
+
+  aprobadas.forEach(p => {
+    contenedor.innerHTML += `
+      <div class="card">
+        <h3>${p.tipo.toUpperCase()}</h3>
+        <p>Precio: <strong>$${p.precio}</strong></p>
+        <a href="${p.mapas}" target="_blank" class="btn-mapa">Ver Ubicación</a>
+        <p><small>Vendedor: ${p.dueno}</small></p>
+      </div>
+    `;
+  });
 }
 
-// --- ACCIONES ---
+// --- ACCIONES DEL ADMIN Y ELIMINACIÓN ---
+async function rechazarConMotivo(id) {
+  const motivo = prompt("¿Por qué rechazas esta propiedad? (Esta retroalimentación la verá el propietario)");
+  if (motivo && motivo.trim() !== "") {
+    const { error } = await supabaseClient
+      .from("propiedades")
+      .update({
+        estado: "rechazado",
+        motivo_rechazo: motivo.trim(),
+        modificado_recientemente: false
+      })
+      .eq("id", id);
 
-function rechazarConMotivo(id) {
-    const motivo = prompt("¿Por qué rechazas esta propiedad?");
-    if (motivo) {
-        //busca las propiedades rechazadas y guarda un mensaje del motivo del rechazo
-        const idx = propiedades.findIndex(p => p.id === id);
-        propiedades[idx].estado = 'rechazado';
-        propiedades[idx].motivoRechazo = motivo;
-        guardar();
-        renderizarAdmin();
+    if (error) {
+      console.error("Error al rechazar:", error);
+      alert("No se pudo guardar el rechazo.");
+      return;
     }
-}
 
-function cambiarEstado(id, estado) {
-    const idx = propiedades.findIndex(p => p.id === id);
-    propiedades[idx].estado = estado;
-
-    //cambia el estado de la propiedad  quitando todos los motivos previos de rechazo
-    if(estado === 'aprobado') propiedades[idx].motivoRechazo = '';
-    guardar();
+    await cargarPropiedades();
     renderizarAdmin();
+  }
 }
 
-function eliminar(id) {
-    if(confirm("¿Eliminar definitivamente?")) {
-        //busca la propiedad que desea eliminar en el registro local 
-        propiedades = propiedades.filter(p => p.id !== id);
-        guardar();
-        usuarioActivo.rol === 'admin' ? renderizarAdmin() : renderizarMisPropiedades();
+async function cambiarEstado(id, estado) {
+  const payload = { estado };
+  if (estado === "aprobado") {
+    payload.motivo_rechazo = "";
+    payload.modificado_recientemente = false;
+  }
+
+  const { error } = await supabaseClient
+    .from("propiedades")
+    .update(payload)
+    .eq("id", id);
+
+  if (error) {
+    console.error("Error al cambiar estado:", error);
+    alert("No se pudo actualizar el estado.");
+    return;
+  }
+
+  await cargarPropiedades();
+  renderizarAdmin();
+}
+
+async function eliminar(id) {
+  if (confirm("¿Eliminar definitivamente?")) {
+    const { error } = await supabaseClient
+      .from("propiedades")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      console.error("Error al eliminar:", error);
+      alert("No se pudo eliminar la propiedad.");
+      return;
     }
-}
 
-function guardar() { localStorage.setItem('propiedades', JSON.stringify(propiedades)); }
+    await cargarPropiedades();
+    if (usuarioActivo && usuarioActivo.rol === "admin") {
+      renderizarAdmin();
+    } else if (usuarioActivo) {
+      renderizarMisPropiedades();
+    }
+  }
+}
 
 // Arrancar la página
-mostrarSeccion('vista-publico');
+verificarRol();
+mostrarSeccion("vista-publico");
