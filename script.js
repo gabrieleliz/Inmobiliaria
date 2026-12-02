@@ -30,7 +30,7 @@ function normalizarPropiedad(row) {
   return {
     id: Number(row.id),
     dueno: row.dueno,
-    idUrlDueno: row.id_url_dueno,
+    idUrlDueno: row.id_url_dueno || "",
     mapas: row.mapas,
     comprobante: row.comprobante,
     precio: row.precio,
@@ -67,6 +67,7 @@ function limpiarCamposAuth() {
   document.getElementById("pass").value = "";
   document.getElementById("codigo-admin").value = "";
   document.getElementById("identificacion-url").value = "";
+  document.getElementById("identificacion-url").setCustomValidity("");
 }
 
 function cerrarSesion() {
@@ -80,7 +81,6 @@ function cerrarSesion() {
 
 // --- NAVEGACIÓN EN LA INTERFAZ ---
 async function mostrarSeccion(id) {
-  // Si el usuario sale de su panel hacia otra vista, limpiamos contraseñas
   if (id !== "panel-usuario" && id !== "panel-admin") {
     limpiarCamposAuth();
   }
@@ -99,15 +99,23 @@ function verificarRol() {
   const rol = document.getElementById("rol-seleccionado").value;
   const campoAdmin = document.getElementById("campo-codigo-admin");
   const registroExtra = document.getElementById("registro-extra");
+  const inputIdUrl = document.getElementById("identificacion-url");
 
   if (rol === "admin") {
     campoAdmin.classList.remove("hidden");
     registroExtra.classList.add("hidden");
+    inputIdUrl.required = false;
+    inputIdUrl.setCustomValidity("");
   } else {
     campoAdmin.classList.add("hidden");
     registroExtra.classList.remove("hidden");
+    inputIdUrl.required = true;
   }
 }
+
+document.getElementById("identificacion-url").addEventListener("input", function () {
+  this.setCustomValidity("");
+});
 
 // --- LOGIN / REGISTRO ---
 document.getElementById("form-auth").addEventListener("submit", async function(e) {
@@ -115,6 +123,7 @@ document.getElementById("form-auth").addEventListener("submit", async function(e
   const rol = document.getElementById("rol-seleccionado").value;
   const nombre = document.getElementById("nombre").value.trim();
   const codigoAdminInput = document.getElementById("codigo-admin");
+  const inputIdUrl = document.getElementById("identificacion-url");
 
   if (rol === "admin") {
     if (codigoAdminInput.value === CODIGO_SECRETO) {
@@ -126,7 +135,15 @@ document.getElementById("form-auth").addEventListener("submit", async function(e
       codigoAdminInput.value = "";
     }
   } else {
-    const idUrl = document.getElementById("identificacion-url").value.trim();
+    const idUrl = inputIdUrl.value.trim();
+    if (!idUrl) {
+      inputIdUrl.setCustomValidity("Debes ingresar el enlace de tu INE para continuar.");
+      inputIdUrl.reportValidity();
+      inputIdUrl.focus();
+      return;
+    }
+    inputIdUrl.setCustomValidity("");
+
     usuarioActivo = { nombre, idUrl, rol: "usuario" };
     document.getElementById("user-name-display").innerText = nombre;
     limpiarCamposAuth();
@@ -188,10 +205,8 @@ async function guardarModificacionRechazo(e, id) {
   if (!propActual || propActual.estado !== "rechazado") return;
 
   const maps = document.getElementById(`edit-maps-${id}`).value.trim();
-  const precio = document.getElementById(`edit-precio-${id}`).value;
-  const tipo = document.getElementById(`edit-tipo-${id}`).value;
-  const contacto = document.getElementById(`edit-contacto-${id}`).value.trim();
-  const comprobante = document.getElementById(`edit-comprobante-${id}`).value.trim();
+  const precio = document.getElementById(`edit-precio-${id}`).value; const tipo = document.getElementById(`edit-tipo-${id}`).value;
+  const contacto = document.getElementById(`edit-contacto-${id}`).value.trim(); const comprobante = document.getElementById(`edit-comprobante-${id}`).value.trim();
 
   const nuevoConteo = (propActual.modificacionesCount || 0) + 1;
   const fechaHora = new Date().toLocaleString("es-MX");
@@ -252,177 +267,4 @@ function renderizarMisPropiedades() {
     let formularioEdicion = "";
     if (estaEditando) {
       formularioEdicion = `
-        <form class="form-edicion" onsubmit="guardarModificacionRechazo(event, ${p.id})">
-          <p><strong>Editar todos los campos:</strong></p>
-          <label>Ubicación en Google Maps:</label>
-          <input type="url" id="edit-maps-${p.id}" value="${p.mapas}" required>
-
-          <label>Precio ($):</label>
-          <input type="number" id="edit-precio-${p.id}" value="${p.precio}" required>
-
-          <label>Tipo de operación:</label>
-          <select id="edit-tipo-${p.id}">
-            <option value="renta" ${p.tipo === "renta" ? "selected" : ""}>Poner en Renta</option>
-            <option value="venta" ${p.tipo === "venta" ? "selected" : ""}>Poner en Venta</option>
-          </select>
-
-          <label>Teléfono de contacto:</label>
-          <input type="text" id="edit-contacto-${p.id}" value="${p.contacto}" required>
-
-          <label>Enlace a Comprobante de Propiedad:</label>
-          <input type="url" id="edit-comprobante-${p.id}" value="${p.comprobante}" required>
-
-          <div class="acciones-edicion">
-            <button type="submit">Guardar y notificar al admin</button>
-            <button type="button" class="btn-secundario" onclick="cancelarEdicionPropiedad()">Cancelar</button>
-          </div>
-        </form>
-      `;
-    }
-
-    lista.innerHTML += `
-      <div class="card">
-        <p><strong>$${p.precio}</strong> <span class="estado-tag ${p.estado}">${p.estado}</span></p>
-        <p><small>Tipo: ${p.tipo.toUpperCase()} | Contacto: ${p.contacto}</small></p>
-        <p><small><a href="${p.mapas}" target="_blank">Mapa</a> | <a href="${p.comprobante}" target="_blank">Comprobante</a></small></p>
-        ${notaRechazo}
-        ${formularioEdicion}
-        <button onclick="eliminar(${p.id})" style="background:red; padding:5px; font-size:0.7rem; margin-top:10px;">Dar de baja</button>
-      </div>
-    `;
-  });
-}
-
-// --- VISTA ADMIN ---
-function renderizarAdmin() {
-  const lista = document.getElementById("lista-pendientes");
-  lista.innerHTML = "";
-
-  if (propiedades.length === 0) {
-    lista.innerHTML = "<p>No hay propiedades registradas.</p>";
-    return;
-  }
-
-  propiedades.forEach(p => {
-    const avisoModificacion = p.modificadoRecientemente
-      ? `<div class="aviso-modificado">
-           <strong>Aviso:</strong> El propietario ya realizó modificaciones (${p.modificacionesCount} ${p.modificacionesCount === 1 ? "vez" : "veces"}) — Última: ${p.ultimaModificacion || "reciente"}.
-         </div>`
-      : "";
-
-    const motivoActual = p.motivoRechazo
-      ? `<p><small><strong>Último motivo de rechazo:</strong> ${p.motivoRechazo}</small></p>`
-      : "";
-
-    lista.innerHTML += `
-      <div class="card" style="background:#fff8e1; text-align:left;">
-        <p><strong>Usuario:</strong> ${p.dueno} <span class="estado-tag ${p.estado}">${p.estado}</span></p>
-        ${avisoModificacion}
-        <p><strong>Precio:</strong> $${p.precio} | <strong>Operación:</strong> ${p.tipo.toUpperCase()} | <strong>Tel:</strong> ${p.contacto}</p>
-        <p><a href="${p.idUrlDueno}" target="_blank">Ver Identificación</a></p>
-        <p><a href="${p.comprobante}" target="_blank">Ver Comprobante Propiedad</a></p>
-        <p><a href="${p.mapas}" target="_blank">Ver Mapa</a></p>
-        ${motivoActual}
-        <hr>
-        <button onclick="cambiarEstado(${p.id}, 'aprobado')">Aprobar</button>
-        <button onclick="rechazarConMotivo(${p.id})" style="background: orange">Rechazar</button>
-        <button onclick="eliminar(${p.id})" style="background:red">Eliminar</button>
-      </div>
-    `;
-  });
-}
-
-// --- VISTA PÚBLICA ---
-function renderizarPublico() {
-  const contenedor = document.getElementById("contenedor-propiedades");
-  contenedor.innerHTML = "";
-
-  const aprobadas = propiedades.filter(p => p.estado === "aprobado");
-  if (aprobadas.length === 0) {
-    contenedor.innerHTML = "<p>No hay propiedades disponibles por el momento.</p>";
-    return;
-  }
-
-  aprobadas.forEach(p => {
-    contenedor.innerHTML += `
-      <div class="card">
-        <h3>${p.tipo.toUpperCase()}</h3>
-        <p>Precio: <strong>$${p.precio}</strong></p>
-        <a href="${p.mapas}" target="_blank" class="btn-mapa">Ver Ubicación</a>
-        <p><small>Vendedor: ${p.dueno}</small></p>
-      </div>
-    `;
-  });
-}
-
-// --- ACCIONES DEL ADMIN Y ELIMINACIÓN ---
-async function rechazarConMotivo(id) {
-  const motivo = prompt("¿Por qué rechazas esta propiedad? (Esta retroalimentación la verá el propietario)");
-  if (motivo && motivo.trim() !== "") {
-    const { error } = await supabaseClient
-      .from("propiedades")
-      .update({
-        estado: "rechazado",
-        motivo_rechazo: motivo.trim(),
-        modificado_recientemente: false
-      })
-      .eq("id", id);
-
-    if (error) {
-      console.error("Error al rechazar:", error);
-      alert("No se pudo guardar el rechazo.");
-      return;
-    }
-
-    await cargarPropiedades();
-    renderizarAdmin();
-  }
-}
-
-async function cambiarEstado(id, estado) {
-  const payload = { estado };
-  if (estado === "aprobado") {
-    payload.motivo_rechazo = "";
-    payload.modificado_recientemente = false;
-  }
-
-  const { error } = await supabaseClient
-    .from("propiedades")
-    .update(payload)
-    .eq("id", id);
-
-  if (error) {
-    console.error("Error al cambiar estado:", error);
-    alert("No se pudo actualizar el estado.");
-    return;
-  }
-
-  await cargarPropiedades();
-  renderizarAdmin();
-}
-
-async function eliminar(id) {
-  if (confirm("¿Eliminar definitivamente?")) {
-    const { error } = await supabaseClient
-      .from("propiedades")
-      .delete()
-      .eq("id", id);
-
-    if (error) {
-      console.error("Error al eliminar:", error);
-      alert("No se pudo eliminar la propiedad.");
-      return;
-    }
-
-    await cargarPropiedades();
-    if (usuarioActivo && usuarioActivo.rol === "admin") {
-      renderizarAdmin();
-    } else if (usuarioActivo) {
-      renderizarMisPropiedades();
-    }
-  }
-}
-
-// Arrancar la página
-verificarRol();
-mostrarSeccion("vista-publico");
+        <form
