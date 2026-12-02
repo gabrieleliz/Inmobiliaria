@@ -1,6 +1,6 @@
 // --- CONFIGURACIÓN DE SUPABASE ---
 const SUPABASE_URL = "https://iytsfpyrjvxodpjuxoao.supabase.co/rest/v1/";
-const SUPABASE_ANON_KEY = "TU_SUPABASE_ANON_KEY";
+const SUPABASE_ANON_KEY = "sb_publishable_Em9ovsaHRn_iNuMBvCbc5Q_t6zxqUem";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Contraseña para modo administrador
