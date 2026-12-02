@@ -9,14 +9,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <!-- Menú de navegación superior -->
+  <!Menú de arriba>
   <nav class="main-nav">
     <button type="button" onclick="mostrarSeccion('vista-publico')">Ver Propiedades</button>
     <button type="button" onclick="mostrarSeccion('vista-login')">Mi Cuenta</button>
   </nav>
 
   <div class="container">
-    <!-- SECCIÓN 1: GALERÍA PÚBLICA -->
+    <!galeria de propiedades>
     <section id="vista-publico">
       <h2>Propiedades Disponibles</h2>
       <div id="contenedor-propiedades" class="grid-propiedades">
@@ -24,7 +24,7 @@
       </div>
     </section>
 
-    <!-- SECCIÓN 2: ACCESO (Login, Registro y Admin) -->
+    <!acceso a Registro y Admin>
     <section id="vista-login" class="hidden">
       <h2>Ingreso al Sistema</h2>
 
@@ -47,13 +47,13 @@
           <input type="password" id="codigo-admin" placeholder="Código de Autorización" autocomplete="off">
         </div>
 
-        <!-- Solo visible en modo Usuario / Propietario -->
+        <!petición de usuario en modo Usuario / Propietario>
         <div id="campos-usuario-auth">
           <input type="text" id="nombre" placeholder="Nombre de usuario" required>
           <input type="password" id="pass" placeholder="Contraseña" required autocomplete="off">
         </div>
 
-        <!-- Solo visible y obligatorio al CREAR usuario -->
+        <! petición para crear usuario>
         <div id="registro-extra" class="hidden">
           <label for="identificacion-url">Enlace a Foto de Identificación (INE):</label>
           <input type="url" id="identificacion-url" placeholder="https://enlace-a-tu-foto.com">
@@ -63,7 +63,7 @@
       </form>
     </section>
 
-    <!-- SECCIÓN 3: PANEL USUARIO (Mis Publicaciones) -->
+    <! Visualzación de un usuario de sus publicaciones>
     <section id="panel-usuario" class="hidden">
       <div class="panel-header">
         <h2>Panel de <span id="user-name-display"></span></h2>
@@ -102,7 +102,7 @@
       </div>
     </section>
 
-    <!-- SECCIÓN 4: PANEL ADMIN (Validaciones) -->
+    <! validaciones de admin>
     <section id="panel-admin" class="hidden">
       <div class="panel-header">
         <h2>Validaciones Pendientes</h2>
