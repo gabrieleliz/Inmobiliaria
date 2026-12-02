@@ -1,17 +1,17 @@
-// --- CONFIGURACIÓN DE SUPABASE ---
+// base de datos SUPABASE
 const SUPABASE_URL = "https://iytsfpyrjvxodpjuxoao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Em9ovsaHRn_iNuMBvCbc5Q_t6zxqUem";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Contraseña para modo administrador
+// contraseña para modo administrador
 const CODIGO_SECRETO = "554367";
 
-// Estado en memoria sincronizado con Supabase
+// sincronización con Supabase
 let propiedades = [];
 let usuarioActivo = null;
 let propiedadEditandoId = null;
 
-// --- CARGA Y SINCRONIZACIÓN CON SUPABASE ---
+// carga y sinccronización con SUPABASE
 async function cargarPropiedades() {
   const { data, error } = await supabaseClient
     .from("propiedades")
@@ -62,7 +62,7 @@ function aFilaSupabase(prop) {
   };
 }
 
-// --- LIMPIEZA DE CONTRASEÑAS Y SESIÓN ---
+// quitar contraseñas cada cierre de sesión del usuario
 function limpiarCamposAuth() {
   document.getElementById("pass").value = "";
   document.getElementById("codigo-admin").value = "";
@@ -80,7 +80,7 @@ function cerrarSesion() {
   mostrarSeccion("vista-login");
 }
 
-// --- NAVEGACIÓN Y CONFIGURACIÓN DE ROL / MODO ---
+// interfza segun el rol (usuario/administrador)
 async function mostrarSeccion(id) {
   if (id !== "panel-usuario" && id !== "panel-admin") {
     limpiarCamposAuth();
@@ -104,7 +104,11 @@ async function mostrarSeccion(id) {
 function verificarRol() {
   const rol = document.getElementById("rol-seleccionado").value;
   const campoAdmin = document.getElementById("campo-codigo-admin");
+  const codigoAdminInput = document.getElementById("codigo-admin");
   const modoUsuarioContainer = document.getElementById("modo-usuario-container");
+  const camposUsuarioAuth = document.getElementById("campos-usuario-auth");
+  const nombreInput = document.getElementById("nombre");
+  const passInput = document.getElementById("pass");
   const registroExtra = document.getElementById("registro-extra");
   const inputIdUrl = document.getElementById("identificacion-url");
   const btnSubmit = document.getElementById("btn-submit-auth");
@@ -112,13 +116,24 @@ function verificarRol() {
   if (rol === "admin") {
     campoAdmin.classList.remove("hidden");
     modoUsuarioContainer.classList.add("hidden");
+    camposUsuarioAuth.classList.add("hidden");
     registroExtra.classList.add("hidden");
+
+    codigoAdminInput.required = true;
+    nombreInput.required = false;
+    passInput.required = false;
     inputIdUrl.required = false;
     inputIdUrl.setCustomValidity("");
     btnSubmit.innerText = "Entrar al Panel";
   } else {
     campoAdmin.classList.add("hidden");
     modoUsuarioContainer.classList.remove("hidden");
+    camposUsuarioAuth.classList.remove("hidden");
+
+    codigoAdminInput.required = false;
+    codigoAdminInput.value = "";
+    nombreInput.required = true;
+    passInput.required = true;
     verificarModoUsuario();
   }
 }
@@ -153,7 +168,7 @@ document.getElementById("nombre").addEventListener("input", function () {
   this.setCustomValidity("");
 });
 
-// --- LOGIN / CREACIÓN DE USUARIO ---
+// creación de usuario y admin 
 document.getElementById("form-auth").addEventListener("submit", async function (e) {
   e.preventDefault();
 
@@ -167,12 +182,13 @@ document.getElementById("form-auth").addEventListener("submit", async function (
 
   if (rol === "admin") {
     if (codigoAdminInput.value === CODIGO_SECRETO) {
-      usuarioActivo = { nombre, rol: "admin" };
+      usuarioActivo = { nombre: "Administrador", rol: "admin" };
       limpiarCamposAuth();
       await mostrarSeccion("panel-admin");
     } else {
       alert("Código incorrecto");
       codigoAdminInput.value = "";
+      codigoAdminInput.focus();
     }
     return;
   }
@@ -275,7 +291,7 @@ document.getElementById("form-auth").addEventListener("submit", async function (
   }
 });
 
-// --- PUBLICACIÓN DE PROPIEDAD ---
+// publicación de propiedad
 document.getElementById("form-propiedad").addEventListener("submit", async function (e) {
   e.preventDefault();
   if (!usuarioActivo) return;
@@ -312,7 +328,7 @@ document.getElementById("form-propiedad").addEventListener("submit", async funct
   alert("Propiedad enviada. El administrador revisará tus enlaces.");
 });
 
-// --- VISTA USUARIO Y EDICIÓN TRAS RECHAZO ---
+// vista de usuario tras un rechazo
 function abrirEditorPropiedad(id) {
   propiedadEditandoId = id;
   renderizarMisPropiedades();
@@ -407,7 +423,7 @@ function renderizarMisPropiedades() {
             <option value="venta" ${p.tipo === "venta" ? "selected" : ""}>Poner en Venta</option>
           </select>
 
-          <label>Teléfono de contacto:</label>
+          <label>Número de teléfono de contacto:</label>
           <input type="text" id="edit-contacto-${p.id}" value="${p.contacto}" required>
 
           <label>Enlace a Comprobante de Propiedad:</label>
@@ -424,7 +440,7 @@ function renderizarMisPropiedades() {
     lista.innerHTML += `
       <div class="card">
         <p><strong>$${p.precio}</strong> <span class="estado-tag ${p.estado}">${p.estado}</span></p>
-        <p><small>Tipo: ${p.tipo.toUpperCase()} | Contacto: ${p.contacto}</small></p>
+        <p><small>Tipo: ${p.tipo.toUpperCase()} | Teléfono: ${p.contacto}</small></p>
         <p><small><a href="${p.mapas}" target="_blank" rel="noopener noreferrer">Mapa</a> | <a href="${p.comprobante}" target="_blank" rel="noopener noreferrer">Comprobante</a></small></p>
         ${notaRechazo}
         ${formularioEdicion}
@@ -434,7 +450,7 @@ function renderizarMisPropiedades() {
   });
 }
 
-// --- VISTA ADMIN ---
+// interfaz de un admin (vista)
 function renderizarAdmin() {
   const lista = document.getElementById("lista-pendientes");
   lista.innerHTML = "";
@@ -467,7 +483,7 @@ function renderizarAdmin() {
         <p><strong>Usuario:</strong> ${p.dueno} <span class="estado-tag ${p.estado}">${p.estado}</span></p>
         ${avisoModificacion}
         ${bloqueIne}
-        <p><strong>Precio:</strong> $${p.precio} | <strong>Operación:</strong> ${p.tipo.toUpperCase()} | <strong>Tel:</strong> ${p.contacto}</p>
+        <p><strong>Precio:</strong> $${p.precio} | <strong>Operación:</strong> ${p.tipo.toUpperCase()} | <strong>Teléfono:</strong> ${p.contacto}</p>
         <p><a href="${p.comprobante}" target="_blank" rel="noopener noreferrer">Ver Comprobante Propiedad</a></p>
         <p><a href="${p.mapas}" target="_blank" rel="noopener noreferrer">Ver Mapa</a></p>
         ${motivoActual}
@@ -480,7 +496,7 @@ function renderizarAdmin() {
   });
 }
 
-// --- VISTA PÚBLICA ---
+// interfaz de la propiedades para el publico
 function renderizarPublico() {
   const contenedor = document.getElementById("contenedor-propiedades");
   contenedor.innerHTML = "";
@@ -496,6 +512,7 @@ function renderizarPublico() {
       <div class="card">
         <h3>${p.tipo.toUpperCase()}</h3>
         <p>Precio: <strong>$${p.precio}</strong></p>
+        <p>Teléfono: <strong>${p.contacto}</strong></p>
         <a href="${p.mapas}" target="_blank" rel="noopener noreferrer" class="btn-mapa">Ver Ubicación</a>
         <p><small>Vendedor: ${p.dueno}</small></p>
       </div>
@@ -503,7 +520,7 @@ function renderizarPublico() {
   });
 }
 
-// --- ACCIONES DEL ADMIN Y ELIMINACIÓN ---
+// acciones que puede realizar el admin
 async function rechazarConMotivo(id) {
   const motivo = prompt("¿Por qué rechazas esta propiedad? (Esta retroalimentación la verá el propietario)");
   if (motivo && motivo.trim() !== "") {
