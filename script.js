@@ -1,5 +1,5 @@
 // --- CONFIGURACIÓN DE SUPABASE ---
-const SUPABASE_URL = "https://iytsfpyrjvxodpjuxoao.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://iytsfpyrjvxodpjuxoao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_Em9ovsaHRn_iNuMBvCbc5Q_t6zxqUem";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -87,9 +87,14 @@ async function mostrarSeccion(id) {
   }
 
   document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
-  document.getElementById(id).classList.remove("hidden");
+  const destino = document.getElementById(id);
+  if (destino) destino.classList.remove("hidden");
 
-  await cargarPropiedades();
+  try {
+    await cargarPropiedades();
+  } catch (err) {
+    console.error("Error al sincronizar con Supabase:", err);
+  }
 
   if (id === "vista-publico") renderizarPublico();
   if (id === "panel-usuario" && usuarioActivo) renderizarMisPropiedades();
@@ -185,22 +190,29 @@ document.getElementById("form-auth").addEventListener("submit", async function (
       return;
     }
 
-    // Verificar si ya existe un usuario con ese nombre o contraseña
-    const { data: existentes, error: errorConsulta } = await supabaseClient
+    // Verificar por separado si ya existe el nombre o la contraseña
+    const { data: porNombre, error: errorNombre } = await supabaseClient
       .from("usuarios")
-      .select("id, nombre, contrasena")
-      .or(`nombre.eq."${nombre}",contrasena.eq."${pass}"`);
+      .select("id")
+      .eq("nombre", nombre)
+      .limit(1);
 
-    if (errorConsulta) {
-      console.error("Error al verificar usuario existente:", errorConsulta);
+    const { data: porPass, error: errorPass } = await supabaseClient
+      .from("usuarios")
+      .select("id")
+      .eq("contrasena", pass)
+      .limit(1);
+
+    if (errorNombre || errorPass) {
+      console.error("Error al verificar usuario existente:", errorNombre || errorPass);
       alert("No se pudo validar si el usuario ya existe.");
       return;
     }
 
-    if (existentes && existentes.length > 0) {
-      const mismoNombre = existentes.some(u => u.nombre === nombre);
-      const mismaPass = existentes.some(u => u.contrasena === pass);
+    const mismoNombre = Boolean(porNombre && porNombre.length > 0);
+    const mismaPass = Boolean(porPass && porPass.length > 0);
 
+    if (mismoNombre || mismaPass) {
       if (mismoNombre && mismaPass) {
         alert("Ese usuario y contraseña ya existen. Intenta con otros datos.");
       } else if (mismoNombre) {
