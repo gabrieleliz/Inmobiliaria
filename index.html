@@ -11,8 +11,8 @@
 <body>
   <!-- Menú de navegación superior -->
   <nav class="main-nav">
-    <button onclick="mostrarSeccion('vista-publico')">Ver Propiedades</button>
-    <button onclick="mostrarSeccion('vista-login')">Mi Cuenta</button>
+    <button type="button" onclick="mostrarSeccion('vista-publico')">Ver Propiedades</button>
+    <button type="button" onclick="mostrarSeccion('vista-login')">Mi Cuenta</button>
   </nav>
 
   <div class="container">
@@ -24,7 +24,7 @@
       </div>
     </section>
 
-<!-- SECCIÓN 2: ACCESO (Login y Registro) -->
+    <!-- SECCIÓN 2: ACCESO (Login y Registro) -->
     <section id="vista-login" class="hidden">
       <h2>Ingreso al Sistema</h2>
 
@@ -71,17 +71,20 @@
       </div>
 
       <form id="form-propiedad">
-        <label>Ubicación en Google Maps:</label>
+        <label for="maps-url">Ubicación en Google Maps:</label>
         <input type="url" id="maps-url" placeholder="https://goo.gl/maps/..." required>
+
         <input type="number" id="precio" placeholder="Precio solicitado ($)" required>
+
         <select id="tipo-operacion">
           <option value="renta">Poner en Renta</option>
           <option value="venta">Poner en Venta</option>
         </select>
+
         <input type="text" id="contacto" placeholder="Teléfono de contacto" required>
 
         <!-- Enlace al comprobante de propiedad -->
-        <label>Enlace a Comprobante de Propiedad (PDF/Imagen):</label>
+        <label for="comprobante-url">Enlace a Comprobante de Propiedad (PDF/Imagen):</label>
         <input type="url" id="comprobante-url" placeholder="https://enlace-al-comprobante.com" required>
 
         <button type="submit">Publicar para Revisión</button>
@@ -101,7 +104,7 @@
         <button type="button" class="btn-secundario" onclick="cerrarSesion()">Cerrar sesión</button>
       </div>
       <div id="lista-pendientes">
-        <!-- El admin verá aquí: ID Usuario + Comprobante Propiedad + Mapa -->
+        <!-- El admin verá aquí: ID Usuario + Comprobante Propiedad + Mapa + INE -->
       </div>
     </section>
   </div>
